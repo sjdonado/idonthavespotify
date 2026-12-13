@@ -40,7 +40,9 @@ This HTTP 200 example uses the repository's offline fixtures, which supply a loc
 }
 ```
 
-The initial search uses the full `source` URL. **Share links preserve only the first query parameter.** For example, an Apple Music link ending in `?l=en&i=456` can reopen the album because the share ID drops the track identifier. The same limitation applies to Apple Podcasts episodes. To share the selected item, submit the link with `?i=456&l=en` and use the returned `universalLink`. If the item requires multiple parameters, share `source` directly.
+**For an exact Apple Music track, share the original `source` URL.** Apple Music album links with different track IDs share an album-level cache entry. Until it expires, the result and share page can show another track from the same album, even when `i` comes first.
+
+Share links preserve only the first query parameter. For example, an Apple Podcasts URL ending in `?l=en&i=456` can reopen the show because the share ID drops the episode identifier. Submit `?i=456&l=en` to retain that identifier in `universalLink`. If the item requires multiple parameters, share `source` directly.
 
 Treat `id` as opaque. The server builds `universalLink` from its configured `APP_URL`, so recipients must be able to reach that origin. The browser loads metadata first and destination rows separately.
 
