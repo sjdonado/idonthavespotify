@@ -26,7 +26,7 @@ Use `bun run test tests/parsers/link-parser.test.ts` as an example of a focused 
 
 If provider snapshots are missing, `bun run test:mocks:fetch` downloads them into the ignored `tests/mocks/` paths. The PR workflow runs `bun run test:ci`, which refreshes snapshots, builds assets and runs tests. When results change, compare the provider data, match confidence and verified-first ordering before editing assertions. Keep deterministic cases for regressions.
 
-Follow [the verification guide](docs/verification.md) for the full local sequence and browser evidence. Run `bun run typecheck:tsc` as an additional check when compiler configuration changes. The PR workflow also audits native imports and smoke-tests the compiled binary. Deployment runs on pushes to `main`.
+Follow [the verification guide](docs/verification.md) for the full local sequence and browser evidence. Run `bun run typecheck:tsc` as an additional check when compiler configuration changes. The PR workflow also audits native imports, runs `node_modules/.bin/wrangler deploy --dry-run` with the locked deployment CLI and smoke-tests the compiled binary. Deployment runs on pushes to `main`.
 
 ## Conventions and easy-to-miss constraints
 
@@ -55,7 +55,7 @@ The required browser gate uses no model and no production credentials. The e2e a
 
 ## Workers operations (public instance only)
 
-- Deploy is CI-owned (`deploy.yml` on push to `main`); the manual equivalent is `bun run build:workers` followed by `bunx wrangler deploy` from a logged-in account. `wrangler.toml` pins `nodejs_compat`, a compatibility date, Workers Assets for `public/`, and `DISABLE_API_SEARCH="true"` for the public instance. `v1` remains in migration history; `v2-remove-quota` deletes the retired `QuotaDO` class and its stored counters. There is no current Durable Object binding or exported class. Do not erase migration history or restore the old binding as a rollback: deleted data is not recoverable and a reintroduction needs a new migration plan.
+- Deploy is CI-owned (`deploy.yml` on push to `main`); the manual equivalent is `bun run build && bun run build:workers` followed by `node_modules/.bin/wrangler deploy` from a logged-in account. `wrangler.toml` pins `nodejs_compat`, a compatibility date, Workers Assets for `public/`, and `DISABLE_API_SEARCH="true"` for the public instance. `v1` remains in migration history; `v2-remove-quota` deletes the retired `QuotaDO` class and its stored counters. There is no current Durable Object binding or exported class. Do not erase migration history or restore the old binding as a rollback: deleted data is not recoverable and a reintroduction needs a new migration plan.
 - No email-provider secret controls API access. Obsolete email-login secrets are no longer read and can be removed separately by the operator. Change `DISABLE_API_SEARCH` explicitly if programmatic access should change; do not infer it from the presence of a provider credential.
 - Every non-optional `readEnv` key in `src/config/env.ts` (base URLs, API keys, app IDs) must also exist as a Worker secret or var; a missing base URL makes that adapter request `undefined/...` on the edge. `APP_URL` must be the custom domain (`https://idonthavespotify.sjdonado.com`), never the `workers.dev` host, because share links are built from it. `bunx wrangler secret list` lists secret names only; non-secret variables belong under `[vars]` in `wrangler.toml`, so check both.
 - GitHub deploy secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
