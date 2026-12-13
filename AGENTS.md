@@ -2,42 +2,31 @@
 
 Bun + TypeScript server that converts a streaming-service link into links on other platforms. SSR pages via nano-jsx, fragment updates via htmx, small Stimulus controllers for client behavior.
 
-## Directory map
+## Start here
 
-- `src/index.ts` — HTTP server (`Bun.serve` with `routes`): `GET /`, `POST /search` (htmx HTML fragment), `POST /api/search`, `POST /api/auth/request-code`, `POST /api/auth/verify-code`, `GET /api/status`, `GET /verify` (Cloudflare challenge landing that redirects back), static fallback for `public/`.
-- `src/parsers/` — identify the incoming link's platform, extract normalized metadata + search query.
-- `src/adapters/` — turn the query into outbound links per destination platform. `invidious.ts` is the exception: it derives a `redirect.invidious.io` link from the YouTube result and makes no upstream call.
-- `src/services/` — `search.ts` orchestration, in-memory `cache.ts`, `metadata.ts` helpers, `musicbrainz.ts` fallback (fills missed adapters from curated streaming relations).
-- `src/schemas/` contains the active zod route schemas; `src/config/` contains enums, constants, and runtime environment access.
-- `src/utils/` — `http-client.ts` (all outbound HTTP goes through `impit` here), logger, scraper, service guard (per-service upstream budgets + circuit breaker).
-- `src/views/` contains nano-jsx components/layouts/pages, `controllers/*.js` (Stimulus, plain JS), and `css/index.css` (Tailwind).
-- `tests/` contains integration tests (`api`, `page`, `public-instance`) and unit tests (`parsers`, `search`, `utils`, `spotify-totp`). `tests/utils/http-mock.ts` stubs `HttpClient` statics; non-2xx mocks carry a body snippet, mirroring production `HttpClientError.body`. `tests/mocks/` holds HTML/JSON snapshots.
-- `scripts/fetch-snapshots.ts` — regenerates `tests/mocks/` from live URLs (network).
-- `build.config.ts` — Tailwind CLI + browser JS bundling for `public/assets/`.
-- `API.md` documents the public API contract, including programmatic-access restrictions and retired login endpoints. `README.md` is the developer introduction and user/operator narrative.
+If you want to convert a link, read [the public agent guide](public/llms.txt) and [the API reference](API.md). For repository changes, start with the request path below. The [architecture guide](docs/architecture.md) explains how providers, fallbacks and caches interact.
 
-## Prerequisites
+Use Bun 1.4.3 or newer from the repository root. CI and Docker pin 1.4.3. Run `bun install --frozen-lockfile` before development. On a fresh checkout, run `bun run build` so static assets exist before starting the server or running integration tests. Run `bun run dev` for the asset watcher and local server on port 3000 by default.
 
-- Bun 1.4.3 is the minimum runtime. Docker and CI pin 1.4.3. TypeScript 7.0.2 supplies `tsc` through the `@typescript/native` alias; the `typescript` alias supplies Microsoft's TypeScript 6 API compatibility package for ESLint.
-- `bun install` before anything else (Dockerfile uses `--frozen-lockfile`). Never read `.env` values; the variable *names* are listed in `.env.test`, and README links the portals that issue the real values.
+Never open, copy, search or print environment files or secret values. Use [the operator guide](docs/self-hosting.md) for variable names and `src/config/env.ts` for their consumers. Browser journeys run with fixture configuration and require no provider credentials.
 
-## Commands (run from repo root)
+## Trace a request
 
-| Command | What it does | Status |
-|---|---|---|
-| `bun run dev` | asset watcher + `bun run --watch src/index.ts` (port `PORT` or 3000) | defined, not run here |
-| `bun run build` | production CSS + browser JS into `public/assets/` | verified passing |
-| `bun run build:prod` | `--compile --bytecode` single binary at `dist/idonthavespotify` | verified passing |
-| `bun run build:workers` | edge bundle at `dist/workers.js` (fetch backend, console logger) | verified passing |
-| `bun run typecheck` | `bun check` (self-host, browser journeys, and build tooling) + workers tsconfig | verified passing |
-| `bun run typecheck:tsc` | TypeScript 7.0.2 cross-check for self-host, Worker, and e2e transport configurations | run when changing compiler configuration |
-| `bun run test:e2e:list` | lists declared user journeys and targets without running them | see `docs/verification.md` |
-| `bun run test:e2e` | builds assets and runs declarative desktop and phone-sized Chromium journeys | requires Node.js 24.8+ or 22.22.3+ on Node.js 22 |
-| `bun run lint` | eslint over `src`, `tests`, `e2e`, and build/verification configuration | verified passing |
-| `bun run test` | `NODE_ENV=test bun test` (offline via `HttpMock` + local snapshots) | verified passing |
-| `bun run test:ci` | regenerates snapshots from live URLs, then tests | defined, not run here (needs network; snapshots are gitignored but present in a set-up tree) |
+| Task | Where to start | What to verify |
+| --- | --- | --- |
+| Change a route or API error | `src/app.ts` defines shared handlers. `src/schemas/` validates API and form input. | Exercise `tests/api.integration.test.ts`, `tests/page.integration.test.ts` and `tests/public-instance.integration.test.ts` for the relevant entry points. |
+| Change a provider URL | `src/config/constants.ts` defines patterns. `src/parsers/link.ts` selects the parser for both direct and decoded links. | Check both schemas and shared links in `tests/parsers/link-parser.test.ts`. Check destination policies in `tests/utils/http-client.test.ts`. |
+| Change search or matching | `src/services/search.ts` connects parsers, adapters, cache and MusicBrainz. `src/config/enum.ts` defines wire names. | Check the selected providers, match flags, sort order and fallback replacement in `tests/search.test.ts` and `tests/search-fallback.test.ts`. |
+| Change the browser experience | `src/views/` contains nano-jsx views, Stimulus controllers and Tailwind CSS. `build.config.ts` bundles browser assets. | Exercise the page tests and the journeys in `e2e/search.e2e.ts`, including a shared-link reload. |
+| Change runtime behavior | `src/index.ts` serves Bun routes and explicit static paths. `src/workers.ts` dispatches Worker requests. Workers Assets serves `public/` on the edge. | Check `tests/static.integration.test.ts` and `tests/workers.integration.test.ts`. Build both targets. |
 
-CI: PRs run `tests.yml` (loads `.env.test` into env, then `test:ci`, plus asset/binary/edge build, native-import audit, and binary smoke); pushes to `main` run `deploy.yml` (typecheck, lint, edge build + audit, `wrangler deploy`).
+## Run and interpret checks
+
+Use `bun run test tests/parsers/link-parser.test.ts` as an example of a focused run. The test script isolates files and sets test mode. `tests/utils/http-mock.ts` stubs the HTTP client. Its error responses include the same bounded body detail used in production.
+
+If provider snapshots are missing, `bun run test:mocks:fetch` downloads them into the ignored `tests/mocks/` paths. The PR workflow runs `bun run test:ci`, which refreshes snapshots, builds assets and runs tests. When results change, compare the provider data, match confidence and verified-first ordering before editing assertions. Keep deterministic cases for regressions.
+
+Follow [the verification guide](docs/verification.md) for the full local sequence and browser evidence. Run `bun run typecheck:tsc` as an additional check when compiler configuration changes. The PR workflow also audits native imports and smoke-tests the compiled binary. Deployment runs on pushes to `main`.
 
 ## Conventions and easy-to-miss constraints
 
@@ -49,17 +38,18 @@ CI: PRs run `tests.yml` (loads `.env.test` into env, then `test:ci`, plus asset/
 - Always run tests through `bun run test`, not bare `bun test`.
 - The sample track (`SAMPLE_LINK` in `src/views/pages/home.tsx`) is always a Spotify URL, and the README screenshot (`docs/screenshot.png`) is always that sample track's result card. Change both together when the sample changes.
 - Outbound HTTP must go through `HttpClient` so tests can stub it; no direct `fetch`/`impit` calls in adapters or parsers.
+- For YouTube and Bandcamp, apply the policies in `src/config/provider-urls.ts` to the parsed URL and every redirect destination. Pass the policy to `HttpClient` so it checks each hop before sending. Keep unexpected errors generic in API and browser responses.
 - Upstream error bodies must reach the logs: `HttpClientError` carries a 500-char `body` snippet, and adapters log it. Never swallow a non-2xx without its body.
 - Tidal has no outbound adapter: its search API needs a portal-granted entitlement that was refused (`invalid_scope` on the token, `INVALID_RESOURCE_ID` on every query), and its search pages sit behind a bot wall. Tidal links resolve through the MusicBrainz fallback instead (`src/services/musicbrainz.ts`, polite UA plus ~1s pacing per its rate rules); do not re-add a Tidal adapter without portal access. For songs the fallback looks up `/ws/2/isrc/<isrc>?inc=url-rels` first, with the ISRC taken from the verified Deezer hit (`isrc` on `SearchResultLink` is internal and never reaches responses): title searches return an arbitrary slice of equal-score recordings (71 matches, 28 tied, for the sample track on 2026-10-01). The title search remains the backup, and its relation lookups stop after `MB_BUDGET_MS` (3 s).
 - Env access is centralized in `src/config/env.ts` (a lazy proxy over edge bindings, `Bun.env`, and `process.env`); read new vars there, not inline. Never read `ENV` at module scope in `src`: the first read freezes the lazy cache, which breaks per-file test env assignments the same way `tests/utils/shared.ts` does. Read it per request instead. `DISABLE_API_SEARCH` enables API denial only when its trimmed, case-insensitive value is `true`. The public Worker's `[vars]` pins the string `"true"`; self-hosted API access stays open when it is absent. Retired email-login, Plunk, and beta API-key variables are no longer read.
 - `tests/utils/shared.ts` reads `ENV` at module evaluation, freezing the lazy env cache for that test file. Files that set `process.env` per-file, such as `tests/public-instance.integration.test.ts`, must not import it; inline the endpoint builder instead.
 - Production image (`Dockerfile`) ships the compiled binary with static assets embedded by `--asset ./public`; no separate `public/` copy is needed.
-- `public/llms.txt` is a public contract read by external agents: any change to routes, auth, URLs, adapters, or response shapes must update it in the same commit as `API.md`/`README.md`. It rots silently because nothing executes it.
+- `public/llms.txt` is a public contract read by external agents: any change to routes, auth, URLs, adapters, or response shapes must update it in the same commit as `API.md`/`README.md`. Keep the guide concise and place the full wire contract in `API.md`. Check that the served guide and the documented example agree with the handlers.
 - Markdown voice rule: `.md` files guide a stranger, so they use full explanatory prose. Terse style stays in code, comments, commit messages, and PR text. Never write terse checklist-style markdown.
 
 ## Browser verification contract
 
-User journeys are declared in `e2e/search.e2e.ts`; targets and evidence are configured in `e2e.config.ts`. Follow `docs/verification.md` before final verification. The yolo ladder is typecheck, lint, existing tests, asset/binary/Worker builds, then `bun run test:e2e`, followed by the remote required checks. The full browser gate must pass all declared journeys on both targets without skips or filters. Inspect the current command's exit status and `.e2e/report.json`; a stale report left by a setup failure is not acceptance evidence. Keep reports and traces under the ignored `.e2e/` directory.
+User journeys are declared in `e2e/search.e2e.ts`; targets and evidence are configured in `e2e.config.ts`. Follow `docs/verification.md` before final verification. The final sequence is typecheck, lint, existing tests, asset/binary/Worker builds, then `bun run test:e2e`, followed by the remote required checks. The full browser gate must pass all declared journeys on both targets without skips or filters. Inspect the current command's exit status and `.e2e/report.json`; a stale report left by a setup failure is not acceptance evidence. Keep reports and traces under the ignored `.e2e/` directory.
 
 The required browser gate uses no model and no production credentials. The e2e app runs with `--no-env-file`, explicit fixture configuration, and an alternate third-party HTTP backend selected by `e2e/tsconfig.json`. Do not stub internal modules or silently replace this with a live-provider test. Phone-sized Chromium does not establish iOS Safari coverage. Live upstream availability, audio, sharing, Cloudflare challenges, and Worker-runtime behavior are separate checks when relevant to the change.
 
