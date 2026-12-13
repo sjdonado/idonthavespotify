@@ -7,7 +7,7 @@ export const SPOTIFY_LINK_DESKTOP_REGEX =
   /(https:\/\/open\.spotify\.com\/(track|album|playlist|artist|episode|show)\/(\w+))/;
 
 export const YOUTUBE_LINK_REGEX =
-  /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com|youtu\.be|music\.youtube\.com)\/(?:watch\?v=|embed\/|v\/|shorts\/|playlist\?list=|channel\/)?([^&\s]{11,})/;
+  /^https:\/\/(?:(?:www\.|music\.)?youtube\.com|youtu\.be)\/(?:watch\?v=|embed\/|v\/|shorts\/|playlist\?list=|channel\/)?([^&\s]{11,})(?:&\S*)?$/;
 
 export const APPLE_MUSIC_LINK_REGEX =
   /^https:\/\/(?:geo\.)?music\.apple\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:album|playlist|station|artist|music-video|video-playlist|show|song)\/([^/?]+)(?:\/([^/?]+))?(?:\?.*)?$/;
@@ -27,8 +27,11 @@ export const GOOGLE_LINK_REGEX =
 export const QOBUZ_LINK_REGEX =
   /^https:\/\/(open|play|www)\.qobuz\.com\/(\w{2}-\w{2}\/)?(artist|album|interpreter|track)\/([\w-]+\/)?(\w+)$/;
 
-export const BANDCAMP_LINK_REGEX =
-  /^https:\/\/([^\.]+)\.bandcamp\.com\/(album|track)?\/?([^/?]+)?\/?$/;
+const BANDCAMP_ARTIST_LABEL = '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?';
+export const BANDCAMP_HOSTNAME_REGEX = new RegExp(`^${BANDCAMP_ARTIST_LABEL}\\.bandcamp\\.com$`);
+export const BANDCAMP_LINK_REGEX = new RegExp(
+  `^https://(${BANDCAMP_ARTIST_LABEL})\\.bandcamp\\.com/(album|track)?/?([^/?]+)?/?$`
+);
 
 export const PANDORA_LINK_REGEX =
   /^https:\/\/(?:www\.)?pandora\.com\/(playlist|podcast|artist)\/(?:[^/]+\/)?([^/]+\/)?(?:[^/]+\/)?((?:AL|AR|TR|PC|PE).+)\/?$/;

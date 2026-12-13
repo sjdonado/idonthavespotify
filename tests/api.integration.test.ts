@@ -56,6 +56,22 @@ describe('Api router', () => {
     httpMock.reset();
   });
 
+  it('keeps upstream response details out of API errors', async () => {
+    const link = 'https://artist.bandcamp.com/track/example';
+    httpMock.onGet(link).reply(404, 'Upstream diagnostic detail');
+
+    const response = await nodeFetch(searchEndpointUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ link }),
+    });
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: 'Something went wrong, please try again later.',
+    });
+  });
+
   describe('GET /search', () => {
     const link = 'https://open.spotify.com/track/3AhXZa8sUQht0UEdBJgpGc';
 
@@ -214,7 +230,7 @@ describe('Api router', () => {
 
       expect(result.links).toEqual([{ type: Adapter.Spotify, url: link, isVerified: true }]);
     });
-    it('should return unknown error - could not parse Spotify metadata', async () => {
+    it('returns a generic 500 when Spotify metadata cannot be parsed', async () => {
       const link = 'https://open.spotify.com/track/2KvHC9z14GSl4YpkNMX384';
       httpMock
         .onGet('https://open.spotify.com/embed/track/2KvHC9z14GSl4YpkNMX384')
@@ -228,11 +244,9 @@ describe('Api router', () => {
         body: JSON.stringify({ link }),
       });
 
-      const data = await response.json();
-
-      expect(data).toEqual({
-        error:
-          '[getSpotifyMetadata] (https://open.spotify.com/track/2KvHC9z14GSl4YpkNMX384) Error: Spotify metadata not found',
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual({
+        error: 'Something went wrong, please try again later.',
       });
     });
 

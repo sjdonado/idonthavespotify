@@ -667,6 +667,22 @@ describe('GET /search', () => {
 
       const data = await response.json();
 
+      // CI refreshes the rankings. An approximate set must stay unverified.
+      const soundCloud = data.links.find((row: { type: string }) => row.type === 'soundCloud');
+      const approximateSet = 'https://soundcloud.com/diego-689346786/sets/las-mejores-canciones-de-bad';
+      const isApproximate = soundCloud?.url === approximateSet;
+      const setPath = new URL(soundCloud.url).pathname;
+      expect(searchSnapshots.soundCloudThisIsBadBunny.includes(setPath)).toBe(true);
+      const playlists = JSON.parse(searchSnapshots.deezerBadBunnyPlaylist).data;
+      expect(playlists.map((playlist: { link: string }) => playlist.link)).toContain(data.links[0].url);
+      const expectedSet = {
+        isVerified: !isApproximate,
+        notAvailable: false,
+        type: 'soundCloud',
+        url: isApproximate
+          ? approximateSet
+          : expect.stringMatching(/^https:\/\/soundcloud\.com\/[^/]+\/sets\/this-is-bad-bunny$/),
+      };
       expect(data).toEqual({
         id: 'b3Blbi5zcG90aWZ5LmNvbS9wbGF5bGlzdC8zN2k5ZFFaRjFEWDJhcFd6eUVDd3la',
         type: 'playlist',
@@ -680,15 +696,9 @@ describe('GET /search', () => {
             isVerified: true,
             notAvailable: false,
             type: 'deezer',
-            url: 'https://www.deezer.com/playlist/13821871021',
+            url: expect.stringMatching(/^https:\/\/www\.deezer\.com\/playlist\/(13821871021|13797651941)$/),
           },
-          {
-            isVerified: true,
-            notAvailable: false,
-            type: 'soundCloud',
-            // Live snapshot: whichever user's set ranks first changes over time.
-            url: expect.stringMatching(/^https:\/\/soundcloud\.com\/[^/]+\/sets\/this-is-bad-bunny$/),
-          },
+          ...(isApproximate ? [] : [expectedSet]),
           {
             isVerified: true,
             type: 'spotify',
@@ -700,6 +710,7 @@ describe('GET /search', () => {
             type: 'appleMusic',
             url: 'https://geo.music.apple.com/ca/playlist/bad-bunny-essentials/pl.1c35ac10cfe848aaa19f68ebe62ea46e',
           },
+          ...(isApproximate ? [expectedSet] : []),
         ],
       });
     });
@@ -784,14 +795,14 @@ describe('GET /search', () => {
 
       const data = await response.json();
 
+      expect(headSnapshots.spotifyEpisodeWaveform.includes(`"audioPreview":{"url":"${data.audio}"`)).toBe(true);
       expect(data).toEqual({
         id: 'b3Blbi5zcG90aWZ5LmNvbS9lcGlzb2RlLzQzVENyZ21QMjNxa0xjQVhaUU44cVQ',
         type: 'podcast',
         title: 'The End of Twitter as We Know It',
         description: expect.stringMatching(/episode/i),
         image: expect.any(String),
-        audio:
-          'https://podz-content.spotifycdn.com/audio/clips/3GYsio7wUsfky3DC7ut4uL/clip_140000_202520.mp3',
+        audio: expect.stringMatching(/^https:\/\/(?:podz-content\.spotifycdn\.com\/audio\/clips|p\.scdn\.co\/mp3-preview)\/.+\.mp3$/),
         source: 'https://open.spotify.com/episode/43TCrgmP23qkLcAXZQN8qT',
         universalLink: `${ENV.app.url}?id=${data.id}`,
         // Other rows depend on live fuzzy searches (refetched by test:ci);

@@ -1,5 +1,6 @@
 import { MetadataType, Parser } from '~/config/enum';
 import { ENV } from '~/config/env';
+import { isYouTubeUrl } from '~/config/provider-urls';
 import { cacheSearchMetadata, getCachedSearchMetadata } from '~/services/cache';
 import type { SearchMetadata } from '~/services/search';
 import HttpClient from '~/utils/http-client';
@@ -36,13 +37,14 @@ const METADATA_TO_YOUTUBE_ENDPOINT = {
 
 export const getYouTubeMetadata = async (id: string, source: string) => {
   const sourceUrl = new URL(source);
+  if (!isYouTubeUrl(sourceUrl)) throw new Error('Invalid YouTube URL');
   if (!sourceUrl.searchParams.has('v')) {
     sourceUrl.searchParams.set('v', id);
   }
   let link = sourceUrl.toString();
 
-  if (link.includes('youtu.be/')) {
-    link = await resolveShortYouTubeLink(link);
+  if (sourceUrl.hostname === 'youtu.be') {
+    link = await HttpClient.resolveRedirect(link, 1, isYouTubeUrl);
   }
 
   const cached = await getCachedSearchMetadata(id, Parser.YouTube);
@@ -166,9 +168,4 @@ function parseYouTubeLink(link: string) {
       resourceId: parts[1]?.split('/')[0],
     };
   }
-}
-
-async function resolveShortYouTubeLink(shortLink: string): Promise<string> {
-  const finalUrl = await HttpClient.resolveRedirect(shortLink, 1);
-  return finalUrl || shortLink;
 }

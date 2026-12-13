@@ -1,6 +1,8 @@
 # I Don't Have Spotify
 
-IDHS converts a streaming-service link into links to the same content on other platforms. It supports individual tracks, albums, artists, and podcasts, but not playlists. Results include cover art, audio previews when available, and a universal URL that other people can open without choosing a service first.
+IDHS converts a streaming-service link into links to the same content on other platforms. It supports individual tracks, albums, artists, and podcasts. Some providers also return playlist matches on a best-effort basis. Results include cover art, audio previews when available, and a universal URL that other people can open without choosing a service first.
+
+Use HTTPS links on the provider's own domain when converting YouTube or Bandcamp content.
 
 The project is a Bun and TypeScript server with a server-rendered web interface and a search API. You can run it as a standalone executable or Docker container; the public instance runs on Cloudflare Workers.
 
@@ -120,10 +122,12 @@ Existing tests exercise parsers, adapters, API routes, and other server behavior
 
 | Guide | Detailed coverage |
 | --- | --- |
-| `docs/architecture.md` | Conversion stages, service-specific behavior, shared-page loading, and runtime differences. |
-| `docs/self-hosting.md` | Environment configuration, standalone and Docker setup, build-context safety, and Cloudflare operations. |
-| `API.md` | Endpoints, request and response formats, and public-instance restrictions. |
-| `docs/verification.md` | Journey coverage, test isolation, reports and traces, and the final verification sequence for agents. |
+| [docs/architecture.md](docs/architecture.md) | Conversion stages, service-specific behavior, shared-page loading, and runtime differences. |
+| [docs/self-hosting.md](docs/self-hosting.md) | Environment configuration, standalone and Docker setup, build-context safety, and Cloudflare operations. |
+| [Agent quick start](public/llms.txt) | Choose a server, send a conversion request and interpret match confidence. |
+| [Contributor instructions](AGENTS.md) | Find the implementation, local setup steps and verification requirements. |
+| [API.md](API.md) | Endpoints, request and response formats, and public-instance restrictions. |
+| [docs/verification.md](docs/verification.md) | Journey coverage, test isolation, reports and traces, and the final verification sequence for agents. |
 
 Contributions are welcome. Include the reason for the change and its verification results in your pull request.
 

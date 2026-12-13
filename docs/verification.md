@@ -30,7 +30,7 @@ Every journey runs at both 1440 × 900 and 390 × 844. The phone-sized target ch
 
 The app process uses `--no-env-file` and explicit non-secret fixture configuration. The runner loads no environment file. Do not add production credentials to this gate. Fixtures do not prove live provider availability, every parser's response shape, native TLS impersonation, audio playback, clipboard or native sharing, Cloudflare challenge enforcement, or the deployed Worker runtime. Existing parser and API tests remain required, and a relevant live or edge check must be reported separately when a change touches those boundaries.
 
-## Final yolo verification
+## Final verification
 
 Agents must run the repository ladder in order: `bun run typecheck`, `bun run lint`, `bun run test`, `bun run build`, `bun run build:prod`, `bun run build:workers`, then `bun run test:e2e`. The full browser gate is required even when a focused journey was used during development. A missing browser, unsupported Node.js version, skipped journey, or failed attempt is incomplete verification, not a pass. Do not weaken an assertion to make a run green.
 

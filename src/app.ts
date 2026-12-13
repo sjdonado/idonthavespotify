@@ -215,20 +215,15 @@ export const createRoutes = () => ({
       } catch (err) {
         if (err instanceof Response) return err;
 
-        let message = 'Something went wrong, please try again later.';
-        let statusCode = 500;
-
+        logger.error(err);
         if (err instanceof ValidationError) {
-          message = err.message;
-          statusCode = 400;
-        } else if (err instanceof Error) {
-          message = err.message;
+          return Response.json({ error: err.message }, { status: 400 });
         }
 
-        logger.error(`[route /api/search]: ${message}`);
-        logger.error(err);
-
-        return Response.json({ error: message }, { status: statusCode });
+        return Response.json(
+          { error: 'Something went wrong, please try again later.' },
+          { status: 500 }
+        );
       }
     },
   },

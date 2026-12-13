@@ -2,11 +2,14 @@ import { DEFAULT_TIMEOUT } from '~/config/constants';
 import { createHttpBackend } from '~/http-backend';
 import { logger } from '~/utils/logger';
 
+export type UrlPolicy = (url: URL) => boolean;
+
 type HttpClientOptions = {
   payload?: unknown;
   headers?: Record<string, string>;
   timeout?: number;
   retries?: number;
+  urlPolicy?: UrlPolicy;
 };
 
 export class HttpClientError extends Error {
@@ -24,6 +27,29 @@ export class HttpClientError extends Error {
 }
 
 const backend = createHttpBackend();
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+async function requestWithUrlPolicy(
+  url: string,
+  init: Parameters<typeof backend.request>[1],
+  urlPolicy: UrlPolicy,
+  maxRedirects = 10
+) {
+  let destination = new URL(url);
+  for (let redirects = 0; ; redirects++) {
+    if (!urlPolicy(destination)) throw new Error('Upstream URL is outside the provider allowlist');
+
+    const response = await backend.request(destination.href, { ...init, redirect: 'manual' });
+    const location = response.headers.get('location');
+    if (!location || !REDIRECT_STATUSES.has(response.status)) {
+      return { response, url: destination.href };
+    }
+
+    await response.body?.cancel().catch(() => undefined);
+    if (redirects >= maxRedirects) throw new Error('Too many upstream redirects');
+    destination = new URL(location, destination);
+  }
+}
 
 function isRetryable(error: unknown, status?: number): boolean {
   if (status === 429) return true;
@@ -125,9 +151,18 @@ export default class HttpClient {
     return HttpClient.request<T>('POST', url, { ...options, payload });
   }
 
-  static async resolveRedirect(url: string, maxRedirects: number = 10): Promise<string> {
+  static async resolveRedirect(url: string, maxRedirects = 10, urlPolicy?: UrlPolicy): Promise<string> {
     logger.debug(`[HttpClient] resolveRedirect - ${url}`);
-    return backend.resolveRedirect(url, maxRedirects);
+    if (!urlPolicy) return backend.resolveRedirect(url, maxRedirects);
+
+    const result = await requestWithUrlPolicy(
+      url,
+      { method: 'GET', timeout: DEFAULT_TIMEOUT, signal: AbortSignal.timeout(DEFAULT_TIMEOUT) },
+      urlPolicy,
+      maxRedirects
+    );
+    await result.response.body?.cancel().catch(() => undefined);
+    return result.url;
   }
 
   private static async request<T>(
@@ -142,13 +177,16 @@ export default class HttpClient {
     new URL(url);
 
     return withRetry(async () => {
-      const response = await backend.request(url, {
+      const init: Parameters<typeof backend.request>[1] = {
         method,
         headers: options?.headers,
         body: method !== 'GET' ? serializeBody(options?.payload) : undefined,
         timeout,
         signal: AbortSignal.timeout(timeout),
-      });
+      };
+      const response = options?.urlPolicy
+        ? (await requestWithUrlPolicy(url, init, options.urlPolicy)).response
+        : await backend.request(url, init);
 
       if (![200, 201, 204].includes(response.status)) {
         const retryAfter = response.headers.get('retry-after') ?? undefined;
