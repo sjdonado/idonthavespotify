@@ -6,7 +6,9 @@ The public site accepts browser searches and shared links without login. Its JSO
 
 On a configured self-hosted instance, send JSON to `POST /api/search?v=1`. For example, to find a Deezer match, send `{"link":"https://open.spotify.com/track/0nrRP2bk19rLc0orkWPQk2","adapters":["deezer"]}`. Omit `adapters` to search all applicable destinations. Preserve the source URL, including query parameters that identify a track or episode.
 
-Use `universalLink` as returned for sharing. For a specific service, find its row by `links[].type`. Skip rows marked `notAvailable: true` and rows without a URL. Prefer `isVerified: true` and label other candidates as possible matches. Verification indicates confidence in the match. Playback and regional availability can vary. If no usable row exists, say so and keep the original link.
+Share links retain only the first query parameter. Before requesting a `universalLink`, put the identifying parameter first, such as `?i=456&l=en` for an Apple track or episode. Share `source` directly when more than one parameter is essential.
+
+For a specific service, find its row by `links[].type`. Skip rows marked `notAvailable: true` and rows without a URL. Prefer `isVerified: true` and label other candidates as possible matches. Verification indicates confidence in the match. Playback and regional availability can vary. If no usable row exists, say so and keep the original link.
 
 ## Use the service
 

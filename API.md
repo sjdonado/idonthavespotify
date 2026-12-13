@@ -40,7 +40,9 @@ This HTTP 200 example uses the repository's offline fixtures, which supply a loc
 }
 ```
 
-Use `source` for the original URL and `universalLink` for the share page. Treat `id` as opaque. The server builds share links from its configured `APP_URL`, so recipients must be able to reach that origin. The browser loads metadata first and destination rows separately.
+The initial search uses the full `source` URL. **Share links preserve only the first query parameter.** For example, an Apple Music link ending in `?l=en&i=456` can reopen the album because the share ID drops the track identifier. The same limitation applies to Apple Podcasts episodes. To share the selected item, submit the link with `?i=456&l=en` and use the returned `universalLink`. If the item requires multiple parameters, share `source` directly.
+
+Treat `id` as opaque. The server builds `universalLink` from its configured `APP_URL`, so recipients must be able to reach that origin. The browser loads metadata first and destination rows separately.
 
 The top-level `type` describes the content. Possible values are `song`, `album`, `artist`, `podcast` (one episode), `show` (a series) and `playlist`. Some providers recognize playlists, but matching is best effort. A playlist result links to a collection and does not transfer its tracks. Render `title` and `description` as text. Display `image` and the preview `audio` only when present.
 
