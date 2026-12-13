@@ -78,6 +78,8 @@ Convert a streaming service link to equivalent links on other platforms.
 - https://youtube.com/watch?v=[id]
 - https://youtu.be/[id]
 
+YouTube links require HTTPS and a supported YouTube hostname.
+
 **Tidal:**
 - https://tidal.com/browse/track/[id]
 - https://tidal.com/browse/album/[id]
@@ -100,6 +102,8 @@ Convert a streaming service link to equivalent links on other platforms.
 **Bandcamp:**
 - https://[artist].bandcamp.com/track/[name]
 - https://[artist].bandcamp.com/album/[name]
+
+Bandcamp links require HTTPS and a Bandcamp artist subdomain.
 
 **Pandora:**
 - https://www.pandora.com/artist/[name]/[id]
@@ -224,6 +228,8 @@ Retired: answers 410. Email login is gone from the public instance.
 ```
 
 **500 Internal Server Error:**
+
+Unexpected search failures return a generic message. Upstream diagnostics are recorded in server logs.
 ```json
 {
   "error": "Something went wrong, please try again later."

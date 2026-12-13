@@ -1,4 +1,5 @@
 import { MetadataType, Parser } from '~/config/enum';
+import { isBandcampUrl } from '~/config/provider-urls';
 import { cacheSearchMetadata, getCachedSearchMetadata } from '~/services/cache';
 import { fetchMetadata } from '~/services/metadata';
 import type { SearchMetadata } from '~/services/search';
@@ -29,7 +30,7 @@ export const getBandcampMetadata = async (id: string, link: string) => {
   }
 
   try {
-    const html = await fetchMetadata(link);
+    const html = await fetchMetadata(link, {}, isBandcampUrl);
 
     const doc = getCheerioDoc(html);
 

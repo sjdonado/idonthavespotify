@@ -2,6 +2,8 @@
 
 IDHS converts a streaming-service link into links to the same content on other platforms. It supports individual tracks, albums, artists, and podcasts, but not playlists. Results include cover art, audio previews when available, and a universal URL that other people can open without choosing a service first.
 
+Use HTTPS links on the provider's own domain when converting YouTube or Bandcamp content.
+
 The project is a Bun and TypeScript server with a server-rendered web interface and a search API. You can run it as a standalone executable or Docker container; the public instance runs on Cloudflare Workers.
 
 Public instance: https://idonthavespotify.sjdonado.com

@@ -13,6 +13,7 @@ import {
   YOUTUBE_LINK_REGEX,
 } from '~/config/constants';
 import { Parser } from '~/config/enum';
+import { isBandcampUrl, isYouTubeUrl } from '~/config/provider-urls';
 import { getSourceFromId } from '~/utils/encoding';
 import { logger } from '~/utils/logger';
 
@@ -38,6 +39,7 @@ export const getSearchParser = (link?: string, searchId?: string) => {
     throw new Error('Source not found');
   }
 
+  const sourceUrl = new URL(source);
   let id, type;
 
   const spotifyId = source.match(SPOTIFY_LINK_REGEX)?.[3];
@@ -46,7 +48,7 @@ export const getSearchParser = (link?: string, searchId?: string) => {
     type = Parser.Spotify;
   }
 
-  const youtubeId = source.match(YOUTUBE_LINK_REGEX)?.[1];
+  const youtubeId = isYouTubeUrl(sourceUrl) && source.match(YOUTUBE_LINK_REGEX)?.[1];
   if (youtubeId) {
     id = youtubeId;
     type = Parser.YouTube;
@@ -88,7 +90,7 @@ export const getSearchParser = (link?: string, searchId?: string) => {
     type = Parser.Qobuz;
   }
 
-  const bandcampId = source.match(BANDCAMP_LINK_REGEX)?.[1];
+  const bandcampId = isBandcampUrl(sourceUrl) && source.match(BANDCAMP_LINK_REGEX)?.[1];
   if (bandcampId) {
     id = bandcampId;
     type = Parser.Bandcamp;

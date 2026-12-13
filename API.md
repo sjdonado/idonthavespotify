@@ -116,6 +116,8 @@ curl "https://idonthavespotify.sjdonado.com/api/status"
 
 ## Error Responses
 
+Search returns a generic error message for unexpected failures. Upstream diagnostics are available in server logs.
+
 All errors follow this format:
 ```json
 {
