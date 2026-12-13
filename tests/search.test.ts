@@ -675,6 +675,14 @@ describe('GET /search', () => {
       expect(searchSnapshots.soundCloudThisIsBadBunny.includes(setPath)).toBe(true);
       const playlists = JSON.parse(searchSnapshots.deezerBadBunnyPlaylist).data;
       expect(playlists.map((playlist: { link: string }) => playlist.link)).toContain(data.links[0].url);
+      const expectedSet = {
+        isVerified: !isApproximate,
+        notAvailable: false,
+        type: 'soundCloud',
+        url: isApproximate
+          ? approximateSet
+          : expect.stringMatching(/^https:\/\/soundcloud\.com\/[^/]+\/sets\/this-is-bad-bunny$/),
+      };
       expect(data).toEqual({
         id: 'b3Blbi5zcG90aWZ5LmNvbS9wbGF5bGlzdC8zN2k5ZFFaRjFEWDJhcFd6eUVDd3la',
         type: 'playlist',
@@ -690,14 +698,7 @@ describe('GET /search', () => {
             type: 'deezer',
             url: expect.stringMatching(/^https:\/\/www\.deezer\.com\/playlist\/(13821871021|13797651941)$/),
           },
-          {
-            isVerified: !isApproximate,
-            notAvailable: false,
-            type: 'soundCloud',
-            url: isApproximate
-              ? approximateSet
-              : expect.stringMatching(/^https:\/\/soundcloud\.com\/[^/]+\/sets\/this-is-bad-bunny$/),
-          },
+          ...(isApproximate ? [] : [expectedSet]),
           {
             isVerified: true,
             type: 'spotify',
@@ -709,6 +710,7 @@ describe('GET /search', () => {
             type: 'appleMusic',
             url: 'https://geo.music.apple.com/ca/playlist/bad-bunny-essentials/pl.1c35ac10cfe848aaa19f68ebe62ea46e',
           },
+          ...(isApproximate ? [expectedSet] : []),
         ],
       });
     });
